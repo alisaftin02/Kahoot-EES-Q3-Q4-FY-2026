@@ -3,8 +3,139 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiz Arena</title>
+<title>EES Q3 & Q4 FY2026</title>
 
+/* NEON FINAL LEADERBOARD */
+
+.leaderboard-screen {
+  text-align: center;
+  max-width: 850px;
+  margin: 30px auto;
+  padding: 35px 25px;
+}
+
+.leaderboard-title {
+  font-size: clamp(30px, 5vw, 48px);
+  font-weight: 900;
+  color: #ffe16a;
+  text-shadow: 0 0 25px #ffcc4477;
+  margin-bottom: 10px;
+}
+
+.leaderboard-subtitle {
+  color: #b9cfe2;
+  font-size: 17px;
+  margin-bottom: 35px;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+}
+
+.leaderboard-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  width: 100%;
+  max-width: 650px;
+  padding: 20px 25px;
+
+  background: linear-gradient(120deg, #263b70, #1a244a);
+  border: 1px solid #5b7db2;
+  border-radius: 18px;
+
+  box-shadow: 0 8px 25px #0004;
+  animation: leaderboardEnter .5s ease both;
+}
+
+.leaderboard-rank {
+  font-size: 30px;
+  font-weight: 900;
+  min-width: 55px;
+}
+
+.leaderboard-name {
+  flex: 1;
+  text-align: left;
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.leaderboard-score {
+  font-size: 23px;
+  font-weight: 900;
+  color: #5df5e0;
+  white-space: nowrap;
+}
+
+.leaderboard-winner {
+  background: linear-gradient(120deg, #8e6720, #51411c);
+  border: 2px solid #ffe16a;
+  box-shadow: 0 0 30px #ffd54a55;
+  transform: scale(1.03);
+}
+
+.leaderboard-winner .leaderboard-score {
+  color: #ffe16a;
+}
+
+.leaderboard-second {
+  border: 2px solid #c0c0c0;
+}
+
+.leaderboard-third {
+  border: 2px solid #cd7f32;
+}
+
+.leaderboard-home {
+  margin-top: 35px;
+  padding: 15px 35px;
+  font-size: 18px;
+}
+
+@keyframes leaderboardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .leaderboard-screen {
+    padding: 20px 12px;
+  }
+
+  .leaderboard-player {
+    padding: 15px;
+  }
+
+  .leaderboard-name {
+    font-size: 16px;
+  }
+
+  .leaderboard-score {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard-player {
+    animation: none;
+  }
+}
+  
 <style>
 * { box-sizing: border-box; }
 
@@ -284,7 +415,7 @@ function home() {
 
   render(`
     <section class="card">
-      <h2>🏆 Welcome to Quiz Arena!</h2>
+      <h2>🏆 Welcome to Kahoot EES Q3 & Q4 FY2026!</h2>
 
       <p>Join using your name and Game PIN.</p>
       <p>No organization login required.</p>
@@ -949,18 +1080,32 @@ async function finishQuiz() {
   );
 }
 
-// LEADERBOARD
+// ==================================================
+// INTERACTIVE NEON FINAL LEADERBOARD
+// ==================================================
 
 function leaderboard(pin) {
   cleanup();
 
   render(`
-    <section class="card">
-      <h2>🏆 FINAL LEADERBOARD </h2>
+    <section class="card leaderboard-screen">
 
-      <div id="results">Loading rankings...</div>
+      <h2 class="leaderboard-title">
+        🏆 FINAL LEADERBOARD
+      </h2>
 
-      <button id="homeButton">🏠 Home</button>
+      <p class="leaderboard-subtitle">
+        🎉 Congratulations to all participants!
+      </p>
+
+      <div id="results" class="leaderboard-list">
+        <p>⏳ Loading rankings...</p>
+      </div>
+
+      <button id="homeButton" class="leaderboard-home">
+        🏠 Back to Home
+      </button>
+
     </section>
   `);
 
@@ -978,21 +1123,53 @@ function leaderboard(pin) {
 
       if (!element) return;
 
-      element.innerHTML = results.length
-        ? results.map((player, index) => `
-            <p>
-              ${index === 0 ? "🥇" :
-                index === 1 ? "🥈" :
-                index === 2 ? "🥉" : index + 1 + "."}
+      if (!results.length) {
+        element.innerHTML =
+          "<p>Waiting for participants' results...</p>";
+        return;
+      }
 
-              ${escapeHTML(player.name)}
+      element.innerHTML = results.map((player, index) => {
 
-              <strong>
-                ${Number(player.score) || 0} points
-              </strong>
-            </p>
-          `).join("")
-        : "Waiting for results...";
+        const rank =
+          index === 0 ? "🥇" :
+          index === 1 ? "🥈" :
+          index === 2 ? "🥉" :
+          `#${index + 1}`;
+
+        const rankClass =
+          index === 0 ? "leaderboard-winner" :
+          index === 1 ? "leaderboard-second" :
+          index === 2 ? "leaderboard-third" :
+          "";
+
+        const playerName = escapeHTML(player.name);
+
+        const playerScore =
+          Number(player.score) || 0;
+
+        return `
+          <div
+            class="leaderboard-player ${rankClass}"
+            style="animation-delay:${Math.min(index, 20) * 0.08}s"
+          >
+
+            <div class="leaderboard-rank">
+              ${rank}
+            </div>
+
+            <div class="leaderboard-name">
+              ${playerName}
+            </div>
+
+            <div class="leaderboard-score">
+              ${playerScore.toLocaleString()} pts
+            </div>
+
+          </div>
+        `;
+
+      }).join("");
     },
 
     showError
