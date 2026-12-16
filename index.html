@@ -273,6 +273,146 @@ input::placeholder { color: #a5b6d0; }
 @media (max-width: 480px) {
   .card { padding: 18px; }
 }
+
+  /* =========================================
+   RESTORE ORIGINAL NEON DASHBOARD
+   KEEP LEADERBOARD DESIGN UNCHANGED
+========================================= */
+
+/* Restore overall background */
+html {
+  min-height: 100%;
+  background: #090f25;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #eef8ff;
+
+  background:
+    radial-gradient(
+      ellipse at 15% 10%,
+      #233f76 0%,
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 85% 90%,
+      #3d1768 0%,
+      transparent 45%
+    ),
+    #090f25;
+}
+
+/* Restore Quiz Arena header */
+header {
+  background: linear-gradient(
+    110deg,
+    #111d40,
+    #281651 55%,
+    #123f50
+  );
+
+  color: #eef8ff;
+  text-align: center;
+  padding: 35px 18px;
+  border-bottom: 1px solid #4fe2d552;
+}
+
+header h1 {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: clamp(30px, 6vw, 54px);
+  font-weight: 800;
+  color: #eef8ff;
+  margin: 0;
+
+  text-shadow: 0 0 26px #20f3d166;
+}
+
+header p {
+  color: #b9cfe2;
+  font-family: "Segoe UI", Arial, sans-serif;
+  letter-spacing: 2px;
+}
+
+/* Restore main dashboard alignment */
+main {
+  max-width: 880px;
+  margin: 28px auto;
+  padding: 0 16px;
+  color: #eef8ff;
+}
+
+/* Restore original card appearance */
+.card {
+  background: linear-gradient(
+    145deg,
+    #1a2850,
+    #171c3d
+  );
+
+  color: #eef8ff;
+  border: 1px solid #4b6b9c70;
+  border-radius: 22px;
+  padding: 26px;
+  margin: 18px 0;
+
+  box-shadow: 0 16px 42px #02071688;
+}
+
+/* Restore readable text */
+.card p,
+.card h3,
+.card label {
+  color: #eef8ff;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.card h2 {
+  color: #58f5dc;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* Preserve original button design */
+.card button {
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #ffffff;
+}
+
+/* Keep leaderboard's special colours */
+.leaderboard-screen .leaderboard-title {
+  color: #ffe16a;
+}
+
+.leaderboard-screen .leaderboard-subtitle {
+  color: #b9cfe2;
+}
+
+.leaderboard-screen .leaderboard-player {
+  color: #ffffff;
+}
+
+.leaderboard-screen .leaderboard-score {
+  color: #5df5e0;
+}
+
+.leaderboard-screen
+.leaderboard-winner
+.leaderboard-score {
+  color: #ffe16a;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 480px) {
+  header {
+    padding: 25px 12px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}
 </style>
 </head>
 
