@@ -7,6 +7,122 @@
 
 
 <style>
+/* ======================================
+   LIVE HOST GAME SHOW DISPLAY
+====================================== */
+
+.host-game-screen {
+  max-width: 1100px;
+  margin: 25px auto;
+  text-align: center;
+  padding: 35px;
+}
+
+.host-game-screen > h2 {
+  font-size: clamp(28px, 4vw, 44px);
+  color: #58f5dc;
+  text-shadow: 0 0 20px #00ffd555;
+}
+
+.host-question-number {
+  display: inline-block;
+  background: #263b70;
+  color: #ffe16a;
+  padding: 12px 25px;
+  border-radius: 30px;
+  font-size: 20px;
+  font-weight: 800;
+  margin: 20px 0;
+}
+
+#hostQuestionText {
+  font-size: clamp(25px, 4vw, 42px);
+  color: #ffffff;
+  text-align: center;
+  line-height: 1.4;
+  margin: 25px 0;
+}
+
+.host-answer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 30px 0;
+}
+
+.host-answer-option {
+  min-width: 0;
+  padding: 25px;
+  border-radius: 18px;
+  color: white;
+  font-size: clamp(18px, 2vw, 25px);
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.host-answer-option span {
+  display: inline-block;
+  font-size: 28px;
+  margin-right: 12px;
+}
+
+.host-answer-option:nth-child(1) {
+  background: linear-gradient(120deg, #dc365f, #a51c58);
+}
+
+.host-answer-option:nth-child(2) {
+  background: linear-gradient(120deg, #2477e8, #234ca6);
+}
+
+.host-answer-option:nth-child(3) {
+  background: linear-gradient(120deg, #dd9a19, #ad6312);
+}
+
+.host-answer-option:nth-child(4) {
+  background: linear-gradient(120deg, #12a77b, #08765b);
+}
+
+#nextHostQuestion {
+  padding: 16px 35px;
+  font-size: 20px;
+  margin: 20px 0;
+}
+
+.end-game-button {
+  display: block;
+  margin: 25px auto;
+  padding: 16px 35px;
+  font-size: 18px;
+  background: linear-gradient(120deg, #c72f54, #8d2047);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Mobile host display */
+
+@media (max-width: 600px) {
+  .host-game-screen {
+    padding: 20px 15px;
+  }
+
+  .host-answer-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .host-answer-option {
+    padding: 18px;
+    font-size: 18px;
+  }
+
+  #hostQuestionText {
+    font-size: 25px;
+  }
+}
+
 /*NEON FINAL LEADERBOARD */
 
 .leaderboard-screen {
@@ -834,68 +950,226 @@ async function generatePIN(quizId) {
 
 // HOST LOBBY
 
-function hostLobby(pin) {
+// ========================================
+// LIVE HOST GAME SHOW DISPLAY
+// ========================================
+
+async function hostLobby(pin) {
   cleanup();
 
+  let hostQuiz;
+
+  try {
+    const metaSnapshot = await get(
+      ref(db, `sessions/${pin}/meta`)
+    );
+
+    const meta = metaSnapshot.val();
+
+    if (!meta) {
+      throw Error("Game session not found.");
+    }
+
+    const quizSnapshot = await get(
+      ref(db, `quizzes/${meta.qid}`)
+    );
+
+    hostQuiz = quizSnapshot.val();
+
+    if (!hostQuiz) {
+      throw Error("Quiz not found.");
+    }
+
+  } catch (error) {
+    showError(error);
+    return;
+  }
+
   render(`
-    <section class="card">
-      <h2>🎤 Host Game Show</h2>
+    <section class="card host-game-screen">
 
-      <p>Share this Game PIN:</p>
+      <h2>🎤 LIVE QUIZ GAME SHOW</h2>
 
-      <div class="pin">${pin}</div>
+      <div id="hostLobby">
 
-      <p id="playerCount">Waiting for players...</p>
+        <p>Share this Game PIN:</p>
 
-      <button id="startGame">▶ Start Game</button>
-      <button id="endGame">🛑 End Game</button>
+        <div class="pin">${pin}</div>
+
+        <h3 id="playerCount">
+          Waiting for participants...
+        </h3>
+
+        <button id="startGame">
+          ▶ START GAME
+        </button>
+
+      </div>
+
+      <div id="hostQuestionDisplay" hidden>
+
+        <div class="host-question-number"
+             id="hostQuestionNumber">
+        </div>
+
+        <h2 id="hostQuestionText"></h2>
+
+        <div id="hostAnswerOptions"
+             class="host-answer-grid">
+        </div>
+
+        <button id="nextHostQuestion">
+          ➜ Next Question
+        </button>
+
+      </div>
+
+      <button id="endGame" class="end-game-button">
+        🛑 End Game & Show Leaderboard
+      </button>
 
       <p id="message"></p>
+
     </section>
   `);
 
+  const lobbyElement =
+    document.getElementById("hostLobby");
+
+  const questionDisplay =
+    document.getElementById("hostQuestionDisplay");
+
+  const questionNumber =
+    document.getElementById("hostQuestionNumber");
+
+  const questionText =
+    document.getElementById("hostQuestionText");
+
+  const answerOptions =
+    document.getElementById("hostAnswerOptions");
+
+  const nextButton =
+    document.getElementById("nextHostQuestion");
+
+  let currentMeta = null;
+
+  // Listen for live game updates
   unsubscribe = onValue(
-    ref(db, `sessions/${pin}/players`),
+    ref(db, `sessions/${pin}`),
 
     snapshot => {
-      const players = snapshot.val() || {};
+      const session = snapshot.val() || {};
 
-      const element =
+      currentMeta = session.meta || {};
+
+      const players = session.players || {};
+
+      const playerCount =
         document.getElementById("playerCount");
 
-      if (element) {
-        element.textContent =
-          `${Object.keys(players).length} players joined`;
+      if (playerCount) {
+        playerCount.textContent =
+          `${Object.keys(players).length} participants joined`;
       }
+
+      if (!currentMeta.started) {
+        lobbyElement.hidden = false;
+        questionDisplay.hidden = true;
+        return;
+      }
+
+      lobbyElement.hidden = true;
+      questionDisplay.hidden = false;
+
+      const index = Number(currentMeta.current || 0);
+
+      if (index >= hostQuiz.questions.length) {
+        questionNumber.textContent = "QUIZ COMPLETE";
+        questionText.textContent =
+          "🎉 All questions have been displayed!";
+
+        answerOptions.innerHTML = "";
+        nextButton.disabled = true;
+        return;
+      }
+
+      nextButton.disabled = false;
+
+      const question = hostQuiz.questions[index];
+
+      questionNumber.textContent =
+        `QUESTION ${index + 1} OF ${hostQuiz.questions.length}`;
+
+      questionText.textContent = question.text;
+
+      answerOptions.innerHTML =
+        question.options.map((option, i) => `
+          <div class="host-answer-option">
+            <span>${"ABCD"[i]}</span>
+            ${escapeHTML(option)}
+          </div>
+        `).join("");
     },
 
     showError
   );
 
-  document.getElementById("startGame").onclick = async () => {
+  // Start the quiz
+  document.getElementById("startGame").onclick =
+    async () => {
+      try {
+        await update(
+          ref(db, `sessions/${pin}/meta`),
+          {
+            started: true,
+            current: 0
+          }
+        );
+      } catch (error) {
+        showError(error);
+      }
+    };
+
+  // Display the next question on host screen
+  nextButton.onclick = async () => {
     try {
+      if (!currentMeta?.started) return;
+
+      const nextIndex =
+        Number(currentMeta.current || 0) + 1;
+
       await update(
         ref(db, `sessions/${pin}/meta`),
-        { started: true }
+        {
+          current: Math.min(
+            nextIndex,
+            hostQuiz.questions.length
+          )
+        }
       );
+
     } catch (error) {
       showError(error);
     }
   };
 
-  document.getElementById("endGame").onclick = async () => {
-    try {
-      await update(
-        ref(db, `sessions/${pin}/meta`),
-        { ended: true }
-      );
+  // End game and reveal final leaderboard
+  document.getElementById("endGame").onclick =
+    async () => {
+      try {
+        await update(
+          ref(db, `sessions/${pin}/meta`),
+          {
+            ended: true
+          }
+        );
 
-      leaderboard(pin);
+        leaderboard(pin);
 
-    } catch (error) {
-      showError(error);
-    }
-  };
+      } catch (error) {
+        showError(error);
+      }
+    };
 }
 
 // PARTICIPANT JOIN
