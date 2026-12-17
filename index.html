@@ -41,7 +41,7 @@ function answer(n){if(locked)return;locked=true;clearInterval(timer);timer=null;
 const BASE_POINTS=1000;
 let points=0,multiplier=0;
 if(timeout){points=-1000}
-else if(!ok){points=-800}
+else if(!ok){points=-500}
 else{
  correct++;
  multiplier=seconds>=7?2:seconds>=4?1.5:1;
