@@ -64,7 +64,7 @@ function question(){
  const q=quiz.questions[idx],duration=Math.max(1,Number(q.time)||20);
  seconds=duration;locked=false;
  const progress=100*(idx+1)/quiz.questions.length;
- show(`<section class="card"><h2>Question ${idx+1}/${quiz.questions.length}</h2><div class="bar"><span style="width:${progress}%"></span></div><div class="live-score"><span>✅ Correct: <b id="correctCount">${correct}</b> / ${idx+1}</span><span>🏆 Total Points: <strong id="runningScore">${score.toLocaleString()}</strong></span></div><p>⏱ <strong id="time">${seconds}</strong>s</p><h3>${esc(q.text)}</h3>${q.image?`<img class="question-image" src="${esc(q.image)}" alt="Question illustration">`:''}${q.options.map((o,j)=>`<button class="option" data-answer="${j}">${'ABCD'[j]}. ${esc(o)}</button>`).join('')}<div id="feedback" class="answer-feedback" role="status" aria-live="polite" hidden></div><p id="autoNextNote">Next question starts automatically when the timer ends.</p></section>`);
+ show(`<section class="card"><h2>Question ${idx+1}/${quiz.questions.length}</h2><div class="bar"><span style="width:${progress}%"></span></div><div class="live-score"><span>✅ Correct: <b id="correctCount">${correct}</b> / ${idx+1}</span><span>🏆 Total Points: <strong id="runningScore">${score.toLocaleString()}</strong></span></div><p>⏱ <strong id="time">${seconds}</strong>s</p><h3>${esc(q.text)}</h3>${q.image?`<img class="question-image" src="${esc(q.image)}" alt="Question illustration">`:''}${q.options.map((o,j)=>`<button class="option" data-answer="${j}">${'ABCD'[j]}. ${esc(o)}</button>`).join('')}<div id="feedback" class="answer-feedback" role="status" aria-live="polite" hidden></div><p id="autoNextNote">Next question starts automatically after you answer or time runs out.</p></section>`);
  document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>answer(Number(b.dataset.answer)));
  const deadline=Date.now()+duration*1000;
  let advancing=false;
@@ -76,9 +76,6 @@ function question(){
    advancing=true;
    clearInterval(timer);timer=null;
    if(!locked)answer(-1);
-   const note=document.getElementById('autoNextNote');
-   if(note)note.textContent='⏭ Moving to next question...';
-   setTimeout(()=>{if(!game||!quiz)return;idx++;question()},1500);
   }
  };
  timer=setInterval(tick,100);tick();
@@ -86,6 +83,7 @@ function question(){
 function answer(n){
  if(locked)return;
  locked=true;
+ clearInterval(timer);timer=null;
  const q=quiz.questions[idx],ok=n===q.correct,timeout=n===-1;
  let points=0;
  if(ok){correct++;points=500+Math.round(500*seconds/q.time);if(q.time-seconds<=5)points*=2;score+=points}
@@ -102,6 +100,9 @@ function answer(n){
  :`<strong>${timeout?'⏰ Time is up!':'❌ Wrong answer!'}</strong><br>${timeout?'No answer submitted':`Your answer: ${'ABCD'[n]}. ${esc(q.options[n])}`}<br>✅ Correct answer: ${correctText}<br><span class="earned">+0 points</span><br>🏆 Total collected: <strong>${score.toLocaleString()} points</strong>`;
  document.getElementById('runningScore').textContent=score.toLocaleString();
  document.getElementById('correctCount').textContent=correct;
+ const note=document.getElementById('autoNextNote');
+ if(note)note.textContent='⏭ Moving to next question...';
+ setTimeout(()=>{if(!game||!quiz)return;idx++;question()},1500);
 }
 async function finish(){clearInterval(timer);show(`<section class="card"><h2>🎉 Quiz completed!</h2><h3>${esc(game.name)}</h3><p class="score">${score} points</p><p>${correct}/${quiz.questions.length} correct answers</p><p id="message">Saving your score…</p><h3>⏳ Waiting for host</h3><p>The leaderboard appears when the host clicks End Game.</p></section>`);try{await set(ref(db,`sessions/${game.pin}/results/${uid}`),{name:game.name,score,correct,questions:quiz.questions.length});const el=document.getElementById('message');if(el)el.textContent='✅ Score saved!'}catch(e){fail(e)}sub=onValue(ref(db,`sessions/${game.pin}/meta`),snap=>{if(snap.val()?.ended){clear();board(game.pin)}},fail)}
 function board(pin){clear();show(`<section class="card leaderboard-screen"><h2 class="leaderboard-title">🏆 FINAL LEADERBOARD</h2><p>🎉 Congratulations to all participants!</p><div id="results" class="leaderboard-list">Loading rankings…</div><button id="back">🏠 Back to Home</button></section>`);document.getElementById('back').onclick=home;sub=onValue(ref(db,`sessions/${pin}/results`),snap=>{const rows=Object.values(snap.val()||{}).sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)),el=document.getElementById('results');if(!el)return;el.innerHTML=rows.length?rows.map((r,i)=>`<div class="leaderboard-player ${i===0?'leaderboard-winner':i===1?'leaderboard-second':i===2?'leaderboard-third':''}" style="animation-delay:${Math.min(i,20)*.08}s"><span class="leaderboard-rank">${['🥇','🥈','🥉'][i]||'#'+(i+1)}</span><span class="leaderboard-name">${esc(r.name)}</span><span class="leaderboard-score">${(Number(r.score)||0).toLocaleString()} pts</span></div>`).join(''):'Waiting for results…'},fail)}
