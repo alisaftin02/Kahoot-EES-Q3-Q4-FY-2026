@@ -40,7 +40,7 @@ function question(){clearInterval(timer);clearTimeout(advanceTimeout);if(idx>=qu
 function answer(n){if(locked)return;locked=true;clearInterval(timer);timer=null;const q=quiz.questions[idx],ok=n===q.correct,timeout=n===-1;
 const BASE_POINTS=1000;
 let points=0,multiplier=0;
-if(timeout){points=-1500}
+if(timeout){points=-1000}
 else if(!ok){points=-800}
 else{
  correct++;
